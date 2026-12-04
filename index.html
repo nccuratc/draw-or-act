@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>畫定演 · 政大廣東話社</title>
+<style>
+:root{--cream:#eadea5;--peach:#e3ba92;--brown:#422004;--paper:#f8f2d8;--red:#b3261e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--cream);color:var(--brown);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;display:flex;flex-direction:column;user-select:none;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;font-weight:700;font-size:15px}
+.hb{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chip{background:none;border:2px solid var(--brown);color:var(--brown);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:36px}
+.chip[hidden]{display:none}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 16px 28px;text-align:center}
+.screen{display:none;width:100%;max-width:900px;flex-direction:column;align-items:center;gap:18px}
+.screen.on{display:flex}
+h1{margin:0;font-size:clamp(26px,5vw,40px);line-height:1.15}
+h2{margin:0;font-size:20px}
+.sub{font-size:15px;opacity:.75;margin:0}
+.box{background:var(--paper);border:3px solid var(--brown);border-radius:18px;padding:18px;width:100%;max-width:560px;text-align:left}
+.field{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;font-weight:700}
+.field input{width:96px;font:inherit;font-size:16px;padding:8px;border:2px solid var(--brown);border-radius:10px;background:#fff;color:var(--brown);text-align:center}
+details summary{cursor:pointer;font-weight:700;padding:8px 0}
+textarea{width:100%;height:150px;font:inherit;font-size:14px;padding:8px;border:2px solid var(--brown);border-radius:10px;background:#fff;color:var(--brown)}
+.small{font-size:13px;opacity:.7}
+.big{background:var(--brown);color:var(--cream);border:none;border-radius:999px;font:inherit;font-size:clamp(20px,4vw,26px);font-weight:900;padding:14px 38px;cursor:pointer;box-shadow:0 5px 0 #000}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #000}
+.ghost{background:var(--paper);color:var(--brown);border:2px solid var(--brown);border-radius:999px;font:inherit;font-weight:700;padding:10px 22px;cursor:pointer}
+.rules ol,.rules ul{margin:6px 0 0;padding-left:1.3em}
+.rules li{margin:4px 0}
+.pts{display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin-top:8px}
+.pts b{text-align:right;font-variant-numeric:tabular-nums}
+.picks{display:flex;gap:16px;width:100%}
+.card{flex:1;background:var(--paper);border:3px solid var(--brown);border-radius:18px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;gap:16px;box-shadow:0 6px 0 var(--brown)}
+.cw{font-size:clamp(30px,7vw,60px);font-weight:900;line-height:1.15;min-height:1.2em;display:flex;align-items:center}
+.modes{display:flex;gap:10px;width:100%}
+.modes button{flex:1;min-height:52px;border-radius:14px;border:2px solid var(--brown);font:inherit;font-weight:900;font-size:18px;cursor:pointer}
+.m-draw{background:var(--brown);color:var(--cream)}
+.m-act{background:var(--peach);color:var(--brown)}
+.tag{display:inline-block;background:var(--brown);color:var(--cream);border-radius:999px;padding:4px 14px;font-weight:900;font-size:16px}
+.tag.act{background:var(--peach);color:var(--brown);border:2px solid var(--brown)}
+.word{font-size:clamp(40px,10vw,92px);font-weight:900;background:var(--paper);border:3px solid var(--brown);border-radius:18px;padding:12px 28px;cursor:pointer;min-width:60%;line-height:1.2}
+.word.hide{color:transparent;background:repeating-linear-gradient(45deg,var(--peach) 0 12px,var(--paper) 12px 24px)}
+.ring{position:relative;width:clamp(160px,32vh,270px);aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:14}
+.ring .bg{stroke:var(--peach)}
+.ring .fg{stroke:var(--brown);stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.ring.urgent .fg{stroke:var(--red)}
+.num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(52px,12vh,104px);font-weight:900;font-variant-numeric:tabular-nums}
+.ring.urgent .num{color:var(--red)}
+.ring.paused .num{font-size:clamp(28px,6vh,44px)}
+.verdict{font-size:clamp(40px,9vw,76px);font-weight:900;margin:0}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#result{cursor:pointer}
+@media (max-width:560px){.picks{flex-direction:column}.card{gap:12px;padding:14px 12px}}
+</style>
+</head>
+<body>
+<header>
+  <span id="status">畫定演？Draw or Act</span>
+  <div class="hb">
+    <button class="chip" id="rulesBtn">玩法</button>
+    <button class="chip" id="pauseBtn" hidden>暫停</button>
+    <button class="chip" id="endBtn" hidden>結束本局</button>
+  </div>
+</header>
+<main>
+
+  <section class="screen on" id="setup">
+    <h1>畫定演？<br>Draw or Act</h1>
+    <p class="sub">政大廣東話社 · 期末 Wrapped</p>
+    <div class="box">
+      <h2>開局設定 Settings</h2>
+      <label class="field">每題秒數 Seconds per round <input type="number" id="secs" min="10" max="300" step="5" inputmode="numeric"></label>
+      <label class="field">夠幾多分贏 Points to win <input type="number" id="target" min="1" max="999" inputmode="numeric"></label>
+      <details>
+        <summary>詞語 Word list（<span id="wc">0</span> 個）</summary>
+        <textarea id="words" aria-label="詞語"></textarea>
+        <div class="row" style="justify-content:flex-start;margin-top:8px">
+          <button class="ghost" id="defWords" type="button">還原預設詞語</button>
+        </div>
+        <p class="small">逗號或換行分隔 · Separate with commas or new lines</p>
+      </details>
+      <p class="small" id="setMsg"></p>
+    </div>
+    <div class="row">
+      <button class="ghost" id="rulesBtn2">玩法 How to play</button>
+      <button class="big" id="startBtn">準備開始！Start</button>
+    </div>
+  </section>
+
+  <section class="screen" id="rules">
+    <h1>玩法 How to play</h1>
+    <div class="box rules">
+      <ol>
+        <li>輪流做出題人。出題人睇手機，喺兩個詞入面揀一個，再揀<b>畫</b>（黑板畫畫）定<b>演</b>（大電視，做動作）。<b>揀咗唔可以改。</b></li>
+        <li>一揀就開始倒數。畫嘅唔可以寫字；演嘅唔可以出聲講個詞。</li>
+        <li>有人估中，出題人撳「估中咗！」停錶。夠鐘冇人估中就下一題。</li>
+        <li>請自備紙筆記分。有人夠分就撳「結束本局」。</li>
+      </ol>
+      <h2 style="margin-top:14px">計分 Points</h2>
+      <div class="pts">
+        <span>Native speaker 估中</span><b>2 分</b>
+        <span>Learner 估中</span><b>1 分</b>
+        <span>Learner 用廣東話估中</span><b>3 分</b>
+      </div>
+      <p class="small" id="winLine" style="margin-top:10px"></p>
+      <ol class="small" style="opacity:1;margin-top:10px" lang="en">
+        <li>Take turns as the clue giver. Pick one of two words, then choose <b>Draw</b> (on the blackboard) or <b>Act</b> (charades). Your choice is final.</li>
+        <li>The timer starts right away. No writing when drawing; no saying the word when acting.</li>
+        <li>Tap “Got it!” when someone guesses. Keep score on paper and tap “End game” when someone reaches the target.</li>
+      </ol>
+    </div>
+    <button class="big" id="rulesBack">返去 Back</button>
+  </section>
+
+  <section class="screen" id="pick">
+    <h1>揀一個詞，再揀畫定演</h1>
+    <p class="sub">只有出題人可以睇 · Clue giver only · 揀咗唔改得</p>
+    <div class="picks">
+      <div class="card"><div class="cw" id="w0"></div>
+        <div class="modes"><button class="m-draw" data-i="0" data-m="draw">✏️ 畫 Draw</button><button class="m-act" data-i="0" data-m="act">🙆 演 Act</button></div></div>
+      <div class="card"><div class="cw" id="w1"></div>
+        <div class="modes"><button class="m-draw" data-i="1" data-m="draw">✏️ 畫 Draw</button><button class="m-act" data-i="1" data-m="act">🙆 演 Act</button></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="play">
+    <span class="tag" id="modeTag"></span>
+    <div class="word" id="word"></div>
+    <div class="small" style="margin-top:-8px">撳個字可以遮住／打開 · Tap to hide</div>
+    <div class="ring" id="ring">
+      <svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="fg" cx="60" cy="60" r="52"/></svg>
+      <div class="num" id="num"></div>
+    </div>
+    <button class="big" id="gotIt">估中咗！Got it</button>
+  </section>
+
+  <section class="screen" id="result">
+    <p class="verdict" id="verdict"></p>
+    <div class="word" id="answer" style="cursor:default"></div>
+    <p class="sub" id="detail"></p>
+    <p class="small">Native +2 · Learner +1 · Learner 用廣東話 +3</p>
+    <button class="big" id="next">下一題 Next</button>
+    <p class="small">撳任何地方都得 · Tap anywhere</p>
+  </section>
+
+  <section class="screen" id="over">
+    <h1>本局結束！🎉</h1>
+    <p class="sub" id="overDetail"></p>
+    <div class="row">
+      <button class="big" id="again">再玩一局 New game</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+{
+const DEFAULT_WORDS="舉手,老師,白板,做功課,上堂瞓覺,問問題,綿羊,數綿羊,一百蚊紙,計數機,數手指,時鐘,狐狸,鬧鐘,月曆,生日蛋糕,遲到,握手,揮手打招呼,名片,自我介紹,識新朋友,菠蘿包,蛋撻,雞蛋仔,魚蛋,燒賣,凍檸茶,用筷子,收銀機,八達通,講價,試身,找錢,購物袋,巴士,小巴,叮叮,天星小輪,的士,紅綠燈,斑馬線,塞車,叫有落,過馬路,書包,粉筆,擦膠,點名,考試,放學,骰仔,數錢,手錶,月亮,月餅,利是,舞獅,煙花,自拍,交換電話,菠蘿腸仔,叉燒包,蝦餃,腸粉,煲仔飯,格仔餅,牛雜,車仔麵,奶茶,西多士,打邊爐,點心車,茶壺,雪糕車,茶餐廳,錢包,信用卡,減價,街市,試食,港鐵,山頂纜車,單車,飛機,巴士站,讓座,撳鐘,拍八達通,搭錯車";
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const parse=s=>[...new Set(s.split(/[,，、\n]+/).map(w=>w.trim()).filter(Boolean))];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const C=2*Math.PI*52;$("fg").style.strokeDasharray=C;
+
+let words=parse(store.get("dao_words",DEFAULT_WORDS));
+let secs=+store.get("dao_secs",45)||45;
+let target=+store.get("dao_target",10)||10;
+let deck=[],round=0,pair=[],cur="",mode="draw",timer=null,endAt=0,remain=0,paused=false,lastSec=null,prev="setup",stats={got:0,miss:0};
+
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
+  const inGame=["pick","play","result"].includes(id);
+  $("endBtn").hidden=!inGame;$("pauseBtn").hidden=id!=="play";
+  $("rulesBtn").hidden=id==="rules";}
+function setStatus(t){$("status").textContent=t}
+function fillSetup(){$("secs").value=secs;$("target").value=target;$("words").value=words.join(",");$("wc").textContent=words.length;$("setMsg").textContent=""}
+$("words").oninput=()=>{$("wc").textContent=parse($("words").value).length};
+$("defWords").onclick=()=>{$("words").value=DEFAULT_WORDS;$("wc").textContent=parse(DEFAULT_WORDS).length};
+
+function draw1(){if(!deck.length)deck=shuffle(words.slice());return deck.pop()}
+function newPick(){
+  round++;let a=draw1(),b=draw1();if(a===b&&words.length>1)b=draw1();
+  pair=[a,b];$("w0").textContent=a;$("w1").textContent=b;
+  setStatus(`第 ${round} 題 · 夠 ${target} 分贏`);show("pick");
+}
+document.querySelectorAll(".modes button").forEach(btn=>btn.onclick=()=>{
+  const i=+btn.dataset.i;cur=pair[i];mode=btn.dataset.m;deck.unshift(pair[1-i]);
+  $("modeTag").textContent=mode==="draw"?"✏️ 畫 Draw":"🙆 演 Act";
+  $("modeTag").classList.toggle("act",mode==="act");
+  $("word").textContent=cur;$("word").classList.remove("hide");
+  show("play");startTimer();
+});
+
+let ac=null;
+function beep(f=880,d=.12,v=.2){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
+function startTimer(){paused=false;$("pauseBtn").textContent="暫停";$("ring").classList.remove("paused");endAt=Date.now()+secs*1000;lastSec=null;clearInterval(timer);timer=setInterval(tick,100);tick()}
+function tick(){
+  const ms=Math.max(0,endAt-Date.now()),left=Math.ceil(ms/1000);remain=ms;
+  $("num").textContent=left;$("fg").style.strokeDashoffset=C*(1-ms/(secs*1000));
+  $("ring").classList.toggle("urgent",left<=10);
+  if(left!==lastSec){if(left<=5&&left>0)beep();lastSec=left}
+  if(ms<=0)finish(false);
+}
+function togglePause(){
+  if(!paused){clearInterval(timer);timer=null;paused=true;$("num").textContent="暫停中";$("ring").classList.add("paused");$("pauseBtn").textContent="繼續";$("gotIt").disabled=true;$("gotIt").style.opacity=.4}
+  else{paused=false;endAt=Date.now()+remain;$("ring").classList.remove("paused");$("pauseBtn").textContent="暫停";$("gotIt").disabled=false;$("gotIt").style.opacity=1;timer=setInterval(tick,100);tick()}
+}
+function finish(got){
+  clearInterval(timer);timer=null;
+  const used=secs-Math.ceil(Math.max(0,endAt-Date.now())/1000);
+  got?stats.got++:stats.miss++;
+  $("verdict").textContent=got?"估中！🎉":"夠鐘！⏰";
+  $("answer").textContent=cur;
+  $("detail").textContent=(mode==="draw"?"畫":"演")+" · "+(got?`用咗 ${used} 秒`:"冇人估中");
+  if(got){beep(660);setTimeout(()=>beep(990,.2),130)}else beep(220,.6,.3);
+  show("result");
+}
+function endGame(){
+  clearInterval(timer);timer=null;paused=false;$("gotIt").disabled=false;$("gotIt").style.opacity=1;
+  $("overDetail").textContent=`估中 ${stats.got} 題 · 夠鐘 ${stats.miss} 題`;
+  setStatus("畫定演？Draw or Act");show("over");
+}
+
+$("startBtn").onclick=()=>{
+  const w=parse($("words").value);
+  if(w.length<2){$("setMsg").textContent="最少要兩個詞 · At least two words";return}
+  words=w;secs=Math.min(300,Math.max(10,+$("secs").value||45));target=Math.max(1,+$("target").value||10);
+  store.set("dao_words",words.join(","));store.set("dao_secs",secs);store.set("dao_target",target);
+  deck=[];round=0;stats={got:0,miss:0};beep(0,.01,0.0001);newPick();
+};
+function openRules(){prev=document.querySelector(".screen.on").id;
+  if(prev==="play"&&!paused)togglePause();
+  $("winLine").textContent=`今局：最先夠 ${+$("target").value||target} 分嘅人贏。`;show("rules")}
+$("rulesBtn").onclick=openRules;$("rulesBtn2").onclick=openRules;
+$("rulesBack").onclick=()=>show(prev);
+$("pauseBtn").onclick=togglePause;
+$("endBtn").onclick=endGame;
+$("gotIt").onclick=()=>{if(!paused)finish(true)};
+$("word").onclick=()=>$("word").classList.toggle("hide");
+$("result").onclick=newPick;
+$("next").onclick=e=>{e.stopPropagation();newPick()};
+$("again").onclick=()=>{fillSetup();show("setup")};
+
+async function wake(){try{await navigator.wakeLock.request("screen")}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")wake()});wake();
+fillSetup();show("setup");
+}
+</script>
+</body>
+</html>
